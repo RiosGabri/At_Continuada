@@ -1,69 +1,69 @@
 package br.edu.cs.poo.ac.seguro.entidades;
 
 import java.math.BigDecimal;
-import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.Period;
 
-public class Segurado implements Serializable{
+public abstract class Segurado implements Registro {
 	private static final long serialVersionUID = 1L;
-    private String nome;
-    private Endereco endereco;
-    private LocalDate dataCriacao;
-    private BigDecimal bonus;
-    
-    public Segurado(String nome, Endereco endereco, LocalDate dataCriacao, BigDecimal bonus) {
-        this.nome = nome;
-        this.endereco = endereco;
-        this.dataCriacao = dataCriacao;
-        this.bonus = bonus;
-    }
+	private String nome;
+	private Endereco endereco;
+	private LocalDate dataCriacao;
+	private BigDecimal bonus;
 
-    public String getNome() {
-        return nome;
-    }
+	public Segurado(String nome, Endereco endereco, LocalDate dataCriacao, BigDecimal bonus) {
+		this.nome = nome;
+		this.endereco = endereco;
+		this.dataCriacao = dataCriacao;
+		this.bonus = bonus;
+	}
 
-    public void setNome(String nome) {
-        this.nome = nome;
-    }
+	public abstract boolean isEmpresa();
 
-    public Endereco getEndereco() {
-        return endereco;
-    }
+	public String getNome() {
+		return nome;
+	}
 
-    public void setEndereco(Endereco endereco) {
-        this.endereco = endereco;
-    }
+	public void setNome(String nome) {
+		this.nome = nome;
+	}
 
-    protected LocalDate getDataCriacao() {
-        return dataCriacao;
-    }
+	public Endereco getEndereco() {
+		return endereco;
+	}
 
-    protected void setDataCriacao(LocalDate dataCriacao) {
-        this.dataCriacao = dataCriacao;
-    }
+	public void setEndereco(Endereco endereco) {
+		this.endereco = endereco;
+	}
 
-    public BigDecimal getBonus() {
-        return bonus;
-    }
+	protected LocalDate getDataCriacao() {
+		return dataCriacao;
+	}
 
-    public int getIdade() {
-        if (this.dataCriacao == null) {
-            return 0; 
-        }
-        return Period.between(this.dataCriacao, LocalDate.now()).getYears();
-    }
+	protected void setDataCriacao(LocalDate dataCriacao) {
+		this.dataCriacao = dataCriacao;
+	}
 
-    public void creditarBonus(BigDecimal valor) {
-        if (valor != null) {
-            this.bonus = this.bonus.add(valor);
-        }
-    }
+	public BigDecimal getBonus() {
+		return bonus;
+	}
 
-    public void debitarBonus(BigDecimal valor) {
-        if (valor != null) {
-            this.bonus = this.bonus.subtract(valor);
-        }
-    }
-    
+	public int getIdade() {
+		if (this.dataCriacao == null) {
+			return 0;
+		}
+		return Period.between(this.dataCriacao, LocalDate.now()).getYears();
+	}
+
+	public void creditarBonus(BigDecimal valor) {
+		if (valor != null) {
+			this.bonus = this.bonus.add(valor);
+		}
+	}
+
+	public void debitarBonus(BigDecimal valor) {
+		if (valor != null) {
+			this.bonus = this.bonus.subtract(valor);
+		}
+	}
 }

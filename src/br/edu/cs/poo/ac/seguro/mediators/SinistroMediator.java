@@ -1,62 +1,131 @@
 package br.edu.cs.poo.ac.seguro.mediators;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import br.edu.cs.poo.ac.seguro.daos.ApoliceDAO;
 import br.edu.cs.poo.ac.seguro.daos.SinistroDAO;
 import br.edu.cs.poo.ac.seguro.daos.VeiculoDAO;
+import br.edu.cs.poo.ac.seguro.entidades.Apolice;
+import br.edu.cs.poo.ac.seguro.entidades.Registro;
+import br.edu.cs.poo.ac.seguro.entidades.Sinistro;
+import br.edu.cs.poo.ac.seguro.entidades.TipoSinistro;
+import br.edu.cs.poo.ac.seguro.entidades.Veiculo;
 import br.edu.cs.poo.ac.seguro.excecoes.ExcecaoValidacaoDados;
 
 public class SinistroMediator {
-	
+	private static SinistroMediator instancia;
+
 	private VeiculoDAO daoVeiculo = new VeiculoDAO();
 	private ApoliceDAO daoApolice = new ApoliceDAO();
 	private SinistroDAO daoSinistro = new SinistroDAO();
 
-	/* - esta classe deve ser um Singleton.
-	 * - o método recebe como um dos parâmetros o tipo DadosSinistro, que deve ser criado no
-	 *   pacote br.edu.cs.poo.ac.seguro.mediators, e ter os seguintes atributos, com set e 
-	 *   get e construtor que inicializa os atributos, todos públicos:
-	 *    	private String placa;
-	 * 		private LocalDateTime dataHoraSinistro;
-	 * 		private String usuarioRegistro;
-	 * 		private double valorSinistro;
-	 * 		private int codigoTipoSinistro;
-	 * - as mensagens de erros de validação devem ser acumuladas em uma lista, que é atributo da classe
-	 *   ExcecaoValidacaoDados. Este atributo deve se chamar mensagens, ter um get público, e 
-	 *   ser inicializado no construtor da classe. Esta classe deve ser criada no pacote 
-	 *   br.edu.cs.poo.ac.seguro.excecoes.
-	 *   - a exceção será lançada se o sinistro não for gerado e incluído no DAO.
-	 * - dados não pode ser null
-	 * - data/hora do sinistro não pode ser null
-	 * - data/hora do sinistro deve ser menor que a data/hora atual 
-	 * - placa do veículo não pode ser null nem branco 
-	 * - placa, se informada, deve ser de um veículo cadastrado
-	 * - usuário do registro não pode ser null nem branco
-	 * - valor do sinistro deve ser maior que zero   
-	 * - o código do tipo de sinistro deve ser um correspondente aos tipos de sinistro 
-	 *   especificados no enum TipoSinistro
-	 * - um sinistro só deve ser registrado se houver apólice vigente em relação à data e hora do sinistro 
-	 *   (a apólice tem vigência de 1 ano, a contar da sua data de início de vigência), que cubra o veículo em questão
-	 * - para saber isso, deve-se buscar todas as apólices, e procurar a que esteja vigente e que 
-	 *   tenha veículo associado cuja placa é igual à placa informada nos dados do sinistro.
-	 * - uma vez encontrada a apólice, deve-se validar o valor do sinistro, que não pode ser maior 
-	 *   do que o valor máximo segurado constante na apólice encontrada.  
-	 * - após estas validações, deve-se formar o número do sinistro, que é: 
-	 *   "S" + numeroDaApoliceDeCobertura + sequencial 
-	 * - o sequencial deve formar o número do sinistro sempre com 3 dígitos, completando-se com zeros à
-	 *   esquerda números que são menores do que 100.
-	 * - o sequencial deve ser inferido da seguinte forma: 
-	 * - se não existir gravado sinistro com mesmo número de apólice do sinsitro a ser incluído, sequencial = 1
-	 * - se existir gravado sinistro com mesmo número de apólice do sinsitro a ser incluído, sequencial = 
-	 *   maior sequencial entre os sinistros encontrados mais um.
-	 * - uma forma de encontrar o maior sequencial dentre os sinistros é ordená-los por sequencial. para isso,
-	 *   deve-se usar o esquema de ordenação do JAVA (Collections.sort) e um Comparator específico, 
-	 *   que deve ficar no pacote dos mediators, e se chamar ComparadorSinistroSequencial. 
-	 * - por fim, deve-se instanciar o sinistro com os dados recebidos, e o veículo lido, setar nele o número da
-	 *   apólice e o sequencial.  
-	 */
+	private SinistroMediator() {}
+
+	public static SinistroMediator getInstancia() {
+		if (instancia == null) {
+			instancia = new SinistroMediator();
+		}
+		return instancia;
+	}
+
 	public String incluirSinistro(DadosSinistro dados, LocalDateTime dataHoraAtual) throws ExcecaoValidacaoDados {
+		ExcecaoValidacaoDados ex = new ExcecaoValidacaoDados();
+		if (dados == null) {
+			ex.adicionarMensagem("Dados do sinistro devem ser informados");
+			throw ex;
+		}
+		LocalDateTime atual = dataHoraAtual == null ? LocalDateTime.now() : dataHoraAtual;
+		LocalDateTime dhSinistro = dados.getDataHoraSinistro();
+
+		if (dhSinistro == null) {
+			ex.adicionarMensagem("Data/hora do sinistro deve ser informada");
+		} else if (!dhSinistro.isBefore(atual)) {
+			ex.adicionarMensagem("Data/hora do sinistro deve ser menor que a data/hora atual");
+		}
+
+		Veiculo veiculo = null;
+		if (StringUtils.ehNuloOuBranco(dados.getPlaca())) {
+			ex.adicionarMensagem("Placa do VeÃ­culo deve ser informada");
+		} else {
+			veiculo = daoVeiculo.buscar(dados.getPlaca());
+			if (veiculo == null) {
+				ex.adicionarMensagem("VeÃ­culo nÃ£o cadastrado");
+			}
+		}
+
+		if (StringUtils.ehNuloOuBranco(dados.getUsuarioRegistro())) {
+			ex.adicionarMensagem("UsuÃ¡rio do registro de sinistro deve ser informado");
+		}
+		if (dados.getValorSinistro() <= 0) {
+			ex.adicionarMensagem("Valor do sinistro deve ser maior que zero");
+		}
+		TipoSinistro tipo = TipoSinistro.getTipoSinistro(dados.getCodigoTipoSinistro());
+		if (tipo == null) {
+			ex.adicionarMensagem("CÃ³digo do tipo de sinistro invÃ¡lido");
+		}
+
+		Apolice apolice = null;
+		if (ex.getMensagens().isEmpty()) {
+			apolice = buscarApoliceVigente(dados.getPlaca(), dhSinistro);
+			if (apolice == null) {
+				ex.adicionarMensagem("NÃ£o existe apÃ³lice vigente para o veÃ­culo");
+			} else if (apolice.getValorMaximoSegurado() != null
+					&& new BigDecimal(dados.getValorSinistro()).compareTo(apolice.getValorMaximoSegurado()) > 0) {
+				ex.adicionarMensagem(
+						"Valor do sinistro nÃ£o pode ultrapassar o valor mÃ¡ximo segurado constante na apÃ³lice");
+			}
+		}
+		if (!ex.getMensagens().isEmpty()) {
+			throw ex;
+		}
+
+		int sequencial = proximoSequencial(apolice.getNumero());
+		String numero = "S" + apolice.getNumero() + String.format("%03d", sequencial);
+		Sinistro sinistro = new Sinistro(numero, veiculo, dhSinistro, atual, dados.getUsuarioRegistro(),
+				new BigDecimal(dados.getValorSinistro()), tipo);
+		sinistro.setNumeroApolice(apolice.getNumero());
+		sinistro.setSequencial(sequencial);
+		if (!daoSinistro.incluir(sinistro)) {
+			ex.adicionarMensagem("Sinistro jÃ¡ existente");
+			throw ex;
+		}
+		return numero;
+	}
+
+	private Apolice buscarApoliceVigente(String placa, LocalDateTime dhSinistro) {
+		for (Registro r : daoApolice.buscarTodos()) {
+			Apolice ap = (Apolice) r;
+			if (ap.getVeiculo() == null || ap.getDataInicioVigencia() == null) {
+				continue;
+			}
+			if (!placa.equals(ap.getVeiculo().getPlaca())) {
+				continue;
+			}
+			LocalDateTime inicio = ap.getDataInicioVigencia().atStartOfDay();
+			LocalDateTime fim = ap.getDataInicioVigencia().plusYears(1).atStartOfDay();
+			if (!dhSinistro.isBefore(inicio) && dhSinistro.isBefore(fim)) {
+				return ap;
+			}
+		}
 		return null;
+	}
+
+	private int proximoSequencial(String numeroApolice) {
+		List<Sinistro> lista = new ArrayList<>();
+		for (Registro r : daoSinistro.buscarTodos()) {
+			Sinistro s = (Sinistro) r;
+			if (numeroApolice.equals(s.getNumeroApolice())) {
+				lista.add(s);
+			}
+		}
+		if (lista.isEmpty()) {
+			return 1;
+		}
+		Collections.sort(lista, new ComparadorSinistroSequencial());
+		return lista.get(lista.size() - 1).getSequencial() + 1;
 	}
 }

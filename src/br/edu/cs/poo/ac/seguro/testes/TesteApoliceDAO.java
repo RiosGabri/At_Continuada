@@ -1,6 +1,7 @@
 package br.edu.cs.poo.ac.seguro.testes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -16,10 +17,8 @@ public class TesteApoliceDAO extends TesteDAO {
 	}
 
 	private Apolice criar(String numero, String premio) {
-		Apolice ap = new Apolice(null, new BigDecimal("1500.00"),
-				new BigDecimal(premio), new BigDecimal("50000.00"));
-		ap.setNumero(numero);
-		return ap;
+		return new Apolice(numero, null, new BigDecimal("1500.00"), new BigDecimal(premio),
+				new BigDecimal("50000.00"), LocalDate.now());
 	}
 
 	@Test

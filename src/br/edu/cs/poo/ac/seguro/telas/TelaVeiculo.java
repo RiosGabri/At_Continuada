@@ -18,8 +18,7 @@ import javax.swing.SpinnerNumberModel;
 
 import br.edu.cs.poo.ac.seguro.daos.VeiculoDAO;
 import br.edu.cs.poo.ac.seguro.entidades.CategoriaVeiculo;
-import br.edu.cs.poo.ac.seguro.entidades.SeguradoEmpresa;
-import br.edu.cs.poo.ac.seguro.entidades.SeguradoPessoa;
+import br.edu.cs.poo.ac.seguro.entidades.Segurado;
 import br.edu.cs.poo.ac.seguro.entidades.Veiculo;
 import br.edu.cs.poo.ac.seguro.mediators.SeguradoEmpresaMediator;
 import br.edu.cs.poo.ac.seguro.mediators.SeguradoPessoaMediator;
@@ -97,20 +96,19 @@ public class TelaVeiculo extends JFrame {
 		if (doc.isEmpty()) {
 			throw new IllegalArgumentException("CPF/CNPJ do proprietário deve ser informado");
 		}
-		SeguradoPessoa pessoa = null;
-		SeguradoEmpresa empresa = null;
+		Segurado proprietario;
 		if (rbPessoa.isSelected()) {
-			pessoa = pessoaMediator.buscarSeguradoPessoa(doc);
-			if (pessoa == null) {
+			proprietario = pessoaMediator.buscarSeguradoPessoa(doc);
+			if (proprietario == null) {
 				throw new IllegalArgumentException("Segurado pessoa não cadastrado para o CPF informado");
 			}
 		} else {
-			empresa = empresaMediator.buscarSeguradoEmpresa(doc);
-			if (empresa == null) {
+			proprietario = empresaMediator.buscarSeguradoEmpresa(doc);
+			if (proprietario == null) {
 				throw new IllegalArgumentException("Segurado empresa não cadastrado para o CNPJ informado");
 			}
 		}
-		return new Veiculo(placa, (Integer) spAno.getValue(), empresa, pessoa, categoria);
+		return new Veiculo(placa, (Integer) spAno.getValue(), proprietario, categoria);
 	}
 
 	private void buscar() {
@@ -121,14 +119,12 @@ public class TelaVeiculo extends JFrame {
 		}
 		spAno.setValue(v.getAno());
 		cbCategoria.setSelectedItem(v.getCategoria());
-		if (v.getProprietarioPessoa() != null) {
-			rbPessoa.setSelected(true);
-			txtDocumento.setText(v.getProprietarioPessoa().getCpf());
-		} else if (v.getProprietarioEmpresa() != null) {
-			rbEmpresa.setSelected(true);
-			txtDocumento.setText(v.getProprietarioEmpresa().getCnpj());
-		} else {
+		Segurado p = v.getProprietario();
+		if (p == null) {
 			txtDocumento.setText("");
+		} else {
+			(p.isEmpresa() ? rbEmpresa : rbPessoa).setSelected(true);
+			txtDocumento.setText(p.getIdUnico());
 		}
 	}
 

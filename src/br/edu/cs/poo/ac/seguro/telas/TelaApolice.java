@@ -2,9 +2,11 @@ package br.edu.cs.poo.ac.seguro.telas;
 
 import java.awt.BorderLayout;
 import java.awt.GridBagLayout;
+import java.time.LocalDate;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JFormattedTextField;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
@@ -29,6 +31,7 @@ public class TelaApolice extends JFrame {
 	private final JTextField txtFranquia = new JTextField("0", 12);
 	private final JTextField txtPremio = new JTextField("0", 12);
 	private final JTextField txtValorMaximo = new JTextField("0", 12);
+	private final JFormattedTextField txtInicio = TelaUtil.campoData();
 
 	public TelaApolice() {
 		super("Apólice");
@@ -41,6 +44,7 @@ public class TelaApolice extends JFrame {
 		TelaUtil.linha(form, 2, "Valor da franquia:", txtFranquia);
 		TelaUtil.linha(form, 3, "Valor do prêmio:", txtPremio);
 		TelaUtil.linha(form, 4, "Valor máximo segurado:", txtValorMaximo);
+		TelaUtil.linha(form, 5, "Início da vigência:", txtInicio);
 
 		JButton btnBuscar = new JButton("Buscar");
 		JButton btnIncluir = new JButton("Incluir");
@@ -72,11 +76,13 @@ public class TelaApolice extends JFrame {
 		if (veiculo == null) {
 			throw new IllegalArgumentException("Veículo não cadastrado para a placa informada");
 		}
-		Apolice ap = new Apolice(veiculo, TelaUtil.lerDecimal(txtFranquia, "Valor da franquia"),
+		LocalDate inicio = TelaUtil.lerData(txtInicio, "Data de início da vigência");
+		if (inicio == null) {
+			throw new IllegalArgumentException("Data de início da vigência deve ser informada");
+		}
+		return new Apolice(numero, veiculo, TelaUtil.lerDecimal(txtFranquia, "Valor da franquia"),
 				TelaUtil.lerDecimal(txtPremio, "Valor do prêmio"),
-				TelaUtil.lerDecimal(txtValorMaximo, "Valor máximo segurado"));
-		ap.setNumero(numero);
-		return ap;
+				TelaUtil.lerDecimal(txtValorMaximo, "Valor máximo segurado"), inicio);
 	}
 
 	private void buscar() {
@@ -89,6 +95,7 @@ public class TelaApolice extends JFrame {
 		txtFranquia.setText(TelaUtil.fmt(a.getValorFranquia()));
 		txtPremio.setText(TelaUtil.fmt(a.getValorPremio()));
 		txtValorMaximo.setText(TelaUtil.fmt(a.getValorMaximoSegurado()));
+		TelaUtil.setData(txtInicio, a.getDataInicioVigencia());
 	}
 
 	private void incluir() {
@@ -132,5 +139,6 @@ public class TelaApolice extends JFrame {
 		txtFranquia.setText("0");
 		txtPremio.setText("0");
 		txtValorMaximo.setText("0");
+		txtInicio.setValue(null);
 	}
 }
